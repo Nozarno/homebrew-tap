@@ -4,7 +4,7 @@ cask "davinci-resolve" do
   version "21.2.1,9661e02bb5bd0f3de5e17ca64570547fc4588a9ce00438db9efaf14f4ddc56b8"
   sha256 "6e418dc5933a11f6ae6104b9b16f3ad5cf1e18e44af5b25ce38cd7a8da2a770e"
 
-  url "https://raw.githubusercontent.com/Nozarno/homebrew-tap/30101b455e885e95eb1044fd1882cb0e46189366/apps/davinci/installer.sh",
+  url "https://raw.githubusercontent.com/Nozarno/homebrew-tap/84e8511ab5e1b914879167c73d018a1e83063b26/apps/davinci/installer.sh",
       verified: "raw.githubusercontent.com/Nozarno/homebrew-tap/"
   name "DaVinci Resolve"
   desc "Montage et étalonnage vidéo, version gratuite"
