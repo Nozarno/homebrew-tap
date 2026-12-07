@@ -1,0 +1,73 @@
+# Vérifie chaque nouvelle version de DaVinci Resolve avant de la proposer.
+#
+# Tous les jours : si Blackmagic publie une version, elle est téléchargée et son
+# paquet doit être signé par Blackmagic (équipe 9ZGFBWLSYP) et notarisé par Apple.
+# Alors seulement, la version et l'empreinte SHA-256 de l'archive sont inscrites
+# dans la recette. Sur le Mac, l'installation refait ces contrôles.
+#
+# À chaque modification du script d'installation, les recettes sont épinglées
+# sur ce commit précis, avec l'empreinte du script.
+name: Vérifier DaVinci Resolve
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch: # bouton « Run workflow » : revérifie tout, même sans nouvelle version
+  push:
+    branches: [main]
+    paths:
+      - apps/davinci/installer.sh
+      - .github/workflows/davinci.yml
+
+permissions:
+  contents: write
+
+concurrency: davinci
+
+jobs:
+  verifier:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Épingler le script d'installation
+        if: github.event_name == 'push'
+        run: |
+          sha=$(shasum -a 256 apps/davinci/installer.sh | cut -d' ' -f1)
+          for c in Casks/davinci-resolve*.rb; do
+            sed -i '' -E \
+              -e "s|homebrew-tap/[0-9A-Za-z_]+/apps|homebrew-tap/${GITHUB_SHA}/apps|" \
+              -e "s|^  sha256 \".*\"|  sha256 \"${sha}\"|" "$c"
+          done
+
+      - name: Vérifier les versions
+        env:
+          TOUT: ${{ github.event_name != 'schedule' }}
+        run: |
+          for p in studio free; do
+            if [ "$p" = studio ]; then c=Casks/davinci-resolve-studio.rb; a=davinci-resolve-studio
+            else c=Casks/davinci-resolve.rb; a=davinci-resolve; fi
+            actuelle=$(sed -nE 's/^  version "(.*)"/\1/p' "$c")
+            en_ligne=$(curl -fsS -A "Mozilla/5.0" \
+              "https://www.blackmagicdesign.com/api/support/latest-stable-version/$a/mac" |
+              python3 -I -c 'import json, sys; d = json.load(sys.stdin)["mac"]; print("%s.%s.%s" % (d["major"], d["minor"], d["releaseNum"]))')
+            if [ "$TOUT" != true ] && [ "${actuelle%%,*}" = "$en_ligne" ] &&
+              echo "${actuelle#*,}" | grep -Eq '^[0-9a-f]{64}$'; then
+              echo "$p : $en_ligne déjà vérifiée."
+              continue
+            fi
+            # Échoue (et n'écrit rien) si la signature ou la notarisation est invalide.
+            resultat=$(bash apps/davinci/installer.sh --verifier "$p" | tail -n 1)
+            read -r _ version sha <<<"$resultat"
+            echo "$sha" | grep -Eq '^[0-9a-f]{64}$' || { echo "Résultat inattendu : $resultat"; exit 1; }
+            sed -i '' -E "s|^  version \".*\"|  version \"${version},${sha}\"|" "$c"
+            echo "$p : $version vérifiée ($sha)."
+          done
+
+      - name: Publier
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "DaVinci : versions vérifiées (signature Blackmagic, notarisation, SHA-256)"
+          git push
