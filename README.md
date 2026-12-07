@@ -1,59 +1,43 @@
 # Homebrew Tap - Nozarno
 
-[![Update DaVinci Versions](https://github.com/Nozarno/homebrew-tap/actions/workflows/update-davinci-versions.yml/badge.svg)](https://github.com/Nozarno/homebrew-tap/actions/workflows/update-davinci-versions.yml)
-[![Test DaVinci Resolve (Free)](https://github.com/Nozarno/homebrew-tap/actions/workflows/davinci-free.yml/badge.svg)](https://github.com/Nozarno/homebrew-tap/actions/workflows/davinci-free.yml)
-[![Test DaVinci Resolve Studio](https://github.com/Nozarno/homebrew-tap/actions/workflows/davinci-studio.yml/badge.svg)](https://github.com/Nozarno/homebrew-tap/actions/workflows/davinci-studio.yml)
+[![Vérifier DaVinci Resolve](https://github.com/Nozarno/homebrew-tap/actions/workflows/davinci.yml/badge.svg)](https://github.com/Nozarno/homebrew-tap/actions/workflows/davinci.yml)
 
-Dépôt personnel de paquets Homebrew pour macOS, incluant des installateurs automatisés pour DaVinci Resolve.
+Recettes Homebrew personnelles pour macOS : DaVinci Resolve, gratuit ou Studio,
+téléchargé chez Blackmagic et **vérifié** avant installation.
 
-## 🚀 1. Ajouter le Tap (À faire une seule fois)
-
-Avant de pouvoir installer quoi que ce soit, vous devez ajouter ce dépôt à votre configuration Homebrew :
+## Installation
 
 ```bash
-brew tap Nozarno/homebrew-tap
+brew tap nozarno/tap
+brew install --cask davinci-resolve-studio   # ou davinci-resolve (gratuit)
 ```
 
-## 📥 2. Installation (Choisissez UNE SEULE version)
+Une seule des deux versions à la fois. Studio demande une licence Blackmagic
+(clé ou dongle) au premier lancement.
 
-⚠️ **Important :** N'installez qu'une seule des deux versions sur votre système pour éviter les conflits.
+Avec nix-darwin : `homebrew.taps = [ { name = "nozarno/tap"; trusted = true; } ];`
+puis `"nozarno/tap/davinci-resolve-studio"` dans `homebrew.casks`.
 
-### Option A : DaVinci Resolve (Version Gratuite)
+## Comment les versions sont vérifiées
+
+Blackmagic ne fournit pas de lien de téléchargement fixe : la recette lance donc
+un script (`apps/davinci/installer.sh`), qui doit passer toutes ces étapes :
+
+| Étape | Où | Contrôle |
+|---|---|---|
+| 1 | GitHub, chaque jour | une nouvelle version est téléchargée ; son paquet doit être **signé par Blackmagic** (équipe `9ZGFBWLSYP`) et **notarisé par Apple** |
+| 2 | GitHub | la version et l'**empreinte SHA-256** de l'archive sont alors inscrites dans la recette |
+| 3 | votre Mac | Homebrew vérifie l'empreinte du script, épinglé sur un commit précis |
+| 4 | votre Mac | le script vérifie que la version et l'empreinte de l'archive sont celles de la recette, puis refait le contrôle de signature et de notarisation |
+
+Au moindre écart, rien n'est installé. Quand Blackmagic publie une version, elle
+n'est proposée qu'après sa vérification par le workflow (sous 24 h).
+
+Le workflow `.github/workflows/davinci.yml` peut être relancé à la main
+(onglet Actions → « Run workflow ») pour tout revérifier.
+
+## Mettre à jour
+
 ```bash
-brew install davinci-resolve
+brew update && brew upgrade --cask davinci-resolve-studio
 ```
-
-### Option B : DaVinci Resolve Studio (Version Payante)
-*(Nécessite une clé d'activation ou un dongle fourni par Blackmagic Design pour fonctionner après l'installation)*
-```bash
-brew install davinci-resolve-studio
-```
-
-## 🔄 3. Mettre à jour (Quand une nouvelle version est disponible)
-
-Ce dépôt vérifie les mises à jour tous les jours. Si une nouvelle version est disponible, Homebrew vous le signalera. Voici les commandes pour appliquer la mise à jour selon la version que vous possédez :
-
-### Pour mettre à jour la version Gratuite :
-```bash
-brew update
-brew upgrade davinci-resolve
-```
-
-### Pour mettre à jour la version Studio :
-```bash
-brew update
-brew upgrade davinci-resolve-studio
-```
-
----
-
-## ⚠️ Avertissement et Licence
-
-**Ce projet est fourni "tel quel" (As Is).** Veuillez consulter le fichier `LICENSE.txt` pour les termes juridiques complets.
-
-* **Non officiel :** Il s'agit d'une automatisation personnelle. Ce script n'est **en aucun cas une méthode d'installation officielle** approuvée, fournie ou supportée par Blackmagic Design.
-* **Aucune garantie :** Ce système de téléchargement s'appuie sur une API web tierce. **Il peut se casser à tout moment** si Blackmagic modifie son site ou son système de distribution. J'essaierai de maintenir ce dépôt à jour, mais je n'en donne aucune garantie temporelle ou technique.
-* **Décharge de responsabilité :** Je ne suis en aucun cas responsable des éventuels bugs, instabilités du système, pertes de données ou tout autre problème pouvant survenir suite à l'utilisation de ces scripts sur votre machine. Vous les utilisez à vos propres risques.
-* **Usage et Modifications (Forks) :** Ce dépôt est principalement créé et maintenu pour mon usage personnel. Si vous souhaitez faire des modifications, réparer un lien cassé ou adapter le script à d'autres besoins, **je vous recommande de "Forker" (dupliquer)** ce dépôt sur votre propre compte GitHub.
-
-*Les marques DaVinci Resolve et Blackmagic Design appartiennent à leurs propriétaires respectifs.*
